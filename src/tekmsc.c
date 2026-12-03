@@ -9,6 +9,7 @@
 #include "pragmas.h"
 #include "mmulti.h"
 #include "baselayer.h"
+#include "agsg_input.h"
 
 #include "tekwar.h"
 
@@ -2531,6 +2532,7 @@ choosingmission:
      lastmission=mission;
 
      helpclock=totalclock;
+     agsg_input_set_main_menu_visible(1);
      while( (keystatus[1]   == 0) &&
             (keystatus[28]  == 0) &&
             (keystatus[57]  == 0) &&
@@ -2539,7 +2541,8 @@ choosingmission:
             (keystatus[205] == 0) &&
             (keystatus[200] == 0) &&
             (keystatus[35]  == 0) &&
-            (keystatus[208] == 0)  ) {
+            (keystatus[208] == 0) &&
+            !agsg_input_home_exit_requested() ) {
           if( (totalclock - helpclock) > 1024 ) {
                keystatus[35]=1;
           }
@@ -2548,6 +2551,10 @@ choosingmission:
              return 0;
          }
      };
+     agsg_input_set_main_menu_visible(0);
+     if (agsg_input_take_home_exit()) {
+          return 0;
+     }
 
      if( (keystatus[203] != 0) &&(!onlymission8) ) {         // LF
           playsound(S_MENUSOUND1,0,0,0,ST_IMMEDIATE);
@@ -2593,9 +2600,14 @@ nextmissionright:
                playsound(S_BOOP,0,0,0,ST_IMMEDIATE);
                smkmenuframe(53);
                clock=totalclock;
-               while( (totalclock-clock) < 128 ) {
+               while( (totalclock-clock) < 128 &&
+                      !agsg_input_home_exit_requested() ) {
                     smkshowmenu();
                     handleevents();
+               }
+               if (agsg_input_take_home_exit()) {
+                    agsg_input_set_main_menu_visible(0);
+                    return 0;
                }
                smkmenuframe(1);
                smkshowmenu();
@@ -3001,6 +3013,7 @@ choosingmap:
      lastmap=map;
 
      helpclock=totalclock;
+     agsg_input_set_main_menu_visible(1);
      while( (keystatus[1]   == 0) &&
             (keystatus[28]  == 0) &&
             (keystatus[57]  == 0) &&
@@ -3010,11 +3023,21 @@ choosingmap:
             (keystatus[200] == 0) &&
             (keystatus[31]  == 0) &&
             (keystatus[35]  == 0) &&
-            (keystatus[208] == 0)  ) {
+            (keystatus[208] == 0) &&
+            !agsg_input_home_exit_requested() ) {
           if( (totalclock - helpclock) > 1024 ) {
                keystatus[35]=1;
           }
+          smkshowmenu();
+          if (handleevents() && quitevent) {
+               agsg_input_set_main_menu_visible(0);
+               return 0;
+          }
      };
+     agsg_input_set_main_menu_visible(0);
+     if (agsg_input_take_home_exit()) {
+          return 0;
+     }
 
      if( keystatus[203] != 0 ) {         // LF
           map--;
@@ -3072,6 +3095,7 @@ choosingmap:
           while( (keystatus[1]  == 0) &&
                  (keystatus[21] == 0) &&
                  (keystatus[49] == 0) ) {
+               handleevents();
           }
           if( (keystatus[49] == 1) || (keystatus[1] == 1) ) {
                keystatus[49]=0;
@@ -3101,6 +3125,7 @@ choosingmap:
                if( (totalclock-helpclock) > 2048 ) {
                     keystatus[1]=1;
                }
+               handleevents();
           }
           keystatus[28]=0;
           keystatus[57]=0;
@@ -3429,4 +3454,3 @@ debriefing()
           }
      }
 }
-

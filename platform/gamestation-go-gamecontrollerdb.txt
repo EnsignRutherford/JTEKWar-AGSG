@@ -1,0 +1,2 @@
+# Atari GameStation Go integrated controller, reported by SDL as agpio-keys.
+1900e97c010000000100000000010000,agpio-keys,a:b2,b:b4,x:b1,y:b5,back:b7,start:b8,leftshoulder:b3,rightshoulder:b6,dpup:b26,dpdown:b29,dpleft:b27,dpright:b28,lefttrigger:b9,righttrigger:b10,leftstick:b18,rightstick:b20,misc1:b25,touchpad:b15,platform:Linux

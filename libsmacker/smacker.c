@@ -495,6 +495,30 @@ static int smk_huff16_lookup(struct smk_huff16_t * const t, struct smk_bit_t * c
 #define SMK_TREE_FULL	2
 #define SMK_TREE_TYPE	3
 
+struct smk_video_t {
+	unsigned char enable;
+	unsigned long w;
+	unsigned long h;
+	unsigned char y_scale_mode;
+	unsigned char v;
+	unsigned long tree_size[4];
+	struct smk_huff16_t tree[4];
+	unsigned char palette[256][3];
+	unsigned char * frame;
+};
+
+struct smk_audio_t {
+	unsigned char exists;
+	unsigned char enable;
+	unsigned char channels;
+	unsigned char bitdepth;
+	unsigned long rate;
+	long max_buffer;
+	unsigned char compress;
+	void * buffer;
+	unsigned long buffer_size;
+};
+
 struct smk_t {
 	/* meta-info */
 	/* file mode: see flags, smacker.h */
@@ -534,60 +558,8 @@ struct smk_t {
 	/* Holds per-frame type mask (e.g. 'audio track 3, 2, and palette swap') */
 	unsigned char * frame_type;
 
-	/* video and audio structures */
-	/* Video data type: enable/disable decode switch,
-		video info and flags,
-		pointer to last-decoded-palette */
-	struct smk_video_t {
-		/* enable/disable decode switch */
-		unsigned char enable;
-
-		/* video info */
-		unsigned long	w;
-		unsigned long	h;
-		/* Y scale mode (constants defined in smacker.h)
-			0: unscaled
-			1: doubled
-			2: interlaced */
-		unsigned char	y_scale_mode;
-
-		/* version ('2' or '4') */
-		unsigned char	v;
-
-		/* Huffman trees */
-		unsigned long tree_size[4];
-		struct smk_huff16_t tree[4];
-
-		/* Palette data type: pointer to last-decoded-palette */
-		unsigned char palette[256][3];
-		/* Last-unpacked frame */
-		unsigned char * frame;
-	} video;
-
-	/* audio structure */
-	struct smk_audio_t {
-		/* set if track exists in file */
-		unsigned char exists;
-
-		/* enable/disable switch (per track) */
-		unsigned char enable;
-
-		/* Info */
-		unsigned char	channels;
-		unsigned char	bitdepth;
-		unsigned long	rate;
-		long	max_buffer;
-
-		/* compression type
-			0: raw PCM
-			1: SMK DPCM
-			2: Bink (Perceptual), unsupported */
-		unsigned char	compress;
-
-		/* pointer to last-decoded-audio-buffer */
-		void * buffer;
-		unsigned long	buffer_size;
-	} audio[7];
+	struct smk_video_t video;
+	struct smk_audio_t audio[7];
 };
 
 union smk_read_t {

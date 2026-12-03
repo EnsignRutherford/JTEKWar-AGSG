@@ -1763,4 +1763,3 @@ void faketimerhandler(void)
 void ExtAnalyzeSprites(void)
 {
 }
-

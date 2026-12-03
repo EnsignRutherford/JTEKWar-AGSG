@@ -8,6 +8,7 @@
 #include "startwin.h"
 #include "version.h"
 
+#include "agsg_input.h"
 #include "tekwar.h"
 #include "tekver.c"
 
@@ -43,6 +44,22 @@ int recording = -2;
 #ifdef    TEKWAR
 int xdimgame = 640, ydimgame = 480, bppgame = 8;
 int forcesetup = 1;
+
+#ifdef JFTEKWAR_GAMESTATION_GO
+static void agsg_apply_render_size(void)
+{
+     const char *size = getenv("TEKWAR_AGSG_RENDER_SIZE");
+     int width, height;
+
+     if (!size || sscanf(size, "%dx%d", &width, &height) != 2) return;
+     if (width < 320 || height < 200 || width > 640 || height > 480) {
+          buildprintf("Ignoring invalid TEKWAR_AGSG_RENDER_SIZE=%s\n", size);
+          return;
+     }
+     xdimgame = width;
+     ydimgame = height;
+}
+#endif
 
 #define   MAXMOREOPTIONS      21
 #define   MAXTOGGLES          16
@@ -352,6 +369,13 @@ app_main(int argc, char const * const argv[])
      int      i, waitplayers;
      int     other;
 
+     {
+          const char *datadir = getenv("TEKWAR_DATA_DIR");
+          if (datadir && datadir[0]) {
+               addsearchpath(datadir);
+          }
+     }
+
 #if defined(DATADIR)
      {
           const char *datadir = DATADIR;
@@ -435,6 +459,9 @@ app_main(int argc, char const * const argv[])
      memcpy(keys,defaultkeys,sizeof(keys));
      lm("tekloadsetup");
      tekloadsetup();
+#ifdef JFTEKWAR_GAMESTATION_GO
+     agsg_apply_render_size();
+#endif
 
 #ifdef HAVE_STARTWIN
     {
@@ -474,7 +501,9 @@ app_main(int argc, char const * const argv[])
 #endif
 
      lm("initgroupfile");
+     /* Original installs may keep menu/video assets in this archive; failure is non-fatal for loose files. */
      initgroupfile("stuff.dat");
+
 
      if (initengine()) {
           wm_msgbox("Build Engine Initialisation Error",
@@ -611,6 +640,9 @@ missionselection:
      screenpeek=myconnectindex;
      while( !gameover ) {
         handleevents();
+        if (agsg_input_take_home_exit()) {
+             goto gameends;
+        }
         OSD_DispatchQueued();
           while( movefifoplc != movefifoend ) {
                domovethings();
@@ -629,7 +661,9 @@ missionselection:
 
 gameends:
 
-     copyrightscreen();
+     if (!agsg_input_exit_requested()) {
+          copyrightscreen();
+     }
 
      sendlogoff();
      uninitmultiplayers();
@@ -1514,6 +1548,7 @@ getinput()
      int      mousx=0, mousy=0, bstatus=0;
      int      mvel=0, msvel=0, mangvel=0, mhorizvel=0;
      int      jvel=0, jsvel=0, jangvel=0, jhorizvel=0;
+     int      turnaccel, turnlimit;
      short    moving=0,strafing=0,turning=0;
 
      // normal game keys active
@@ -1586,9 +1621,11 @@ getinput()
      }
 
      // keyboard survey - use to be keytimerstuff() called from keyhandler
+     turnaccel = agsg_input_dpad_turn_direction() ? 24 : 16;
+     turnlimit = agsg_input_dpad_turn_direction() ? 192 : 128;
      if( keystatus[keys[5]] == 0 && strafing == 0 ) {    // Les 09/28/95
-          if( keystatus[keys[2]] > 0 || turning == 1) angvel = max(angvel-16*TICSPERFRAME,-128); // Les 09/28/95
-          if( keystatus[keys[3]] > 0 || turning == -1) angvel = min(angvel+16*TICSPERFRAME,127); // Les 09/28/95
+          if( keystatus[keys[2]] > 0 || turning == 1) angvel = max(angvel-turnaccel*TICSPERFRAME,-turnlimit);
+          if( keystatus[keys[3]] > 0 || turning == -1) angvel = min(angvel+turnaccel*TICSPERFRAME,turnlimit-1);
      }
      else {
           if (strafing == 0) {                                                                   // Les 09/28/95
